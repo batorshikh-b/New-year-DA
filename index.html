@@ -16,6 +16,8 @@
 --pearl:radial-gradient(circle at 34% 30%,#fff 0 8%,#f7f4f0 18%,#ddd9d4 44%,#aba7a4 70%,#7c7875 92%,#5e5b58 100%);
 --fd:"Playfair Display","Noto Serif",Georgia,serif;--fs:"Noto Serif",Georgia,serif;--fu:"Noto Serif",Georgia,serif;--ease:cubic-bezier(.22,.7,.2,1)}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
+button:disabled{opacity:.55;cursor:wait}
 html{background:var(--night);color-scheme:dark;scroll-behavior:smooth;scrollbar-gutter:stable}
 body{margin:0;background:radial-gradient(60% 30% at 30% 0,rgba(46,196,182,.14),transparent 70%),radial-gradient(50% 30% at 80% 8%,rgba(120,90,200,.14),transparent 70%),linear-gradient(#0B1430 0%,#070E22 60%,#050A1A 100%);color:var(--snow);font:400 16px/1.7 var(--fs);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 body.locked{overflow:hidden}
@@ -383,6 +385,7 @@ form .btn.gold{margin-top:26px;min-height:60px;font-size:20px}
           <label><input type="radio" name="attend" value="yes" checked><span>Ирнэ</span></label>
           <label><input type="radio" name="attend" value="no"><span>Харамсалтай нь ирж чадахгүй</span></label>
         </fieldset>
+        <p style="font-size:13px;color:var(--ice);margin-top:12px">Таны нэр, утасны дугаар зөвхөн зохион байгуулагчдад харагдана. Хариугаа анх бүртгүүлсэн хөтчөөс өөрчилнө үү.</p>
         <p class="err" id="rErr" role="alert" hidden></p>
         <button class="btn gold wide" type="submit">Илгээх →</button>
       </form>
@@ -472,7 +475,7 @@ dialog .row .btn{flex:1;min-height:52px;padding:0 12px;font-size:16px;white-spac
     <div class="body">
       <div class="tree" id="tree"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0l3 8.2L24 9l-7 5.4L19.4 23 12 18l-7.4 5L7 14.4 0 9l9-.8z" fill="currentColor"/></svg></div>
       <div class="wc" id="wc"><button class="wa l" id="wPrev" type="button" aria-label="Өмнөх">‹</button><button class="wa r" id="wNext" type="button" aria-label="Дараах">›</button><div id="wBody"></div></div>
-      <div class="dots" id="wDots"></div>
+      <div class="dots" id="wDots"></div><p class="err" id="wStatus" role="status"></p>
       <button class="btn addw" id="addBtn" type="button">＋ Сэтгэлийн үг үлдээх</button>
     </div>
   </div>
@@ -508,18 +511,35 @@ dialog .row .btn{flex:1;min-height:52px;padding:0 12px;font-size:16px;white-spac
     <label class="fl2" for="wName">Таны нэр</label><input class="fld" id="wName" maxlength="60" required>
     <label class="fl2" for="wPhoto">Зураг нэмэх <small style="font-size:13px;color:var(--ice)">(заавал биш)</small></label><input class="fld" id="wPhoto" type="file" accept="image/*" style="padding:12px">
     <label class="fl2" for="wText">Хүсэл, мэндчилгээ</label><textarea class="fld" id="wText" rows="3" maxlength="400" required></textarea>
+    <p style="font-size:13px;color:var(--ice);margin-top:12px">Таны нэр, сэтгэлийн үг болон нэмсэн зураг урилгыг үзэж буй бүх хүнд харагдана.</p>
     <p class="err" id="wErr" role="alert" hidden></p>
     <div class="row"><button class="btn" type="button" id="wCancel">Болих</button><button class="btn gold" type="submit">Илгээх</button></div>
   </form>
 </dialog>
 <dialog id="rDlg"><form method="dialog" style="text-align:center"><p id="rdText" style="font:italic 500 19px/1.55 var(--fs);overflow-wrap:anywhere"></p><div class="row"><button class="btn" value="close">Хаах</button></div></form></dialog>
 
+<script src="supabase-config.js"></script>
 <script>
 (function(){
 var $=function(s){return document.querySelector(s)};
 var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 function ls(k,v){try{if(v===undefined){return JSON.parse(localStorage.getItem(k))}localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
 
+/* Supabase public Data API. No privileged keys in this website. */
+async function rpc(fn,args){
+  var c=window.DA_SUPABASE||{},url=(c.url||'').replace(/\/$/,''),key=c.publishableKey||'';
+  if(!/^https:\/\/[^/]+$/.test(url)||url.includes('YOUR_PROJECT_REF')||!key.startsWith('sb_publishable_')||key.includes('REPLACE_ME'))throw new Error('DA_CONFIG');
+  var ctl=new AbortController(), timer=setTimeout(function(){ctl.abort()},15000);
+  try{var res=await fetch(url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(args||{}),signal:ctl.signal,cache:'no-store'});
+    var data=await res.json();if(!res.ok)throw new Error(data.message||'DA_NETWORK');return data;
+  }finally{clearTimeout(timer)}
+}
+function errMsg(e){var m=e.message||'';if(m.includes('DA_DUPLICATE_PHONE'))return 'Энэ дугаар бүртгэгдсэн байна. Анх бүртгүүлсэн төхөөрөмжөөр хариугаа өөрчлөх эсвэл зохион байгуулагчтай холбогдоно уу.';
+if(m.includes('DA_TREE_FULL'))return 'Гацуур дүүрлээ ✦';if(m.includes('DA_CONFIG'))return 'Өгөгдлийн сангийн тохиргоо дутуу байна.';if(m.includes('DA_STORAGE'))return 'Хөтчийн хадгалалтыг идэвхжүүлээд дахин оролдоно уу.';
+return 'Холболт эсвэл мэдээлэл хадгалах үед алдаа гарлаа. Дахин оролдоно уу.';}
+function newId(){return crypto.randomUUID()}
+function editToken(){var t=ls('da-rsvp-token-v1');if(!t){t=newId();if(!ls('da-rsvp-token-v1',t))throw new Error('DA_STORAGE')}return t}
+function setError(el,msg){el.textContent=msg;el.hidden=!msg}
 /* Snowflake frost on scenes */
 document.querySelectorAll('.scene,.gcard').forEach(function(sc,si){var h=sc.offsetHeight||800,n=Math.max(3,Math.round(h/260));for(var i=0;i<n;i++){[0,1].forEach(function(side){var s=36+Math.random()*58,e=document.createElementNS('http://www.w3.org/2000/svg','svg');e.setAttribute('class','fl');e.setAttribute('viewBox','-50 -50 100 100');e.style.setProperty('--s',s+'px');e.style.setProperty('--x',side?'calc(100% - '+(s*.45)+'px)':(-s*.45+'px'));e.style.setProperty('--y',(i/n*h+Math.random()*h/n*.8)+'px');e.style.setProperty('--r',(Math.random()*60)+'deg');e.innerHTML='<use href="#flake"/>';sc.appendChild(e)})}});
 
@@ -598,15 +618,16 @@ tick();setInterval(tick,1000);
 var hints=['Шшш… энэ нууц!','Гайхах зүйл их байна…','Одоохондоо хэлж болохгүй.','Тэр үдэш өөрөө харна даа ✦','Зөвхөн ирсэн зочдод нээгдэнэ.'],hi=0;
 $('#sur').addEventListener('click',function(){$('#hint').textContent=hints[hi++%hints.length];var r=this.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2)});
 
-/* RSVP + lucky */
-var guests=1,sf=$('#rsvpForm'),tk=$('#scratch');
-function hash(s){var h=7;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
-function luckyNo(r){return String(100+hash((r.name||'').toLowerCase().trim()+(r.phone||'').replace(/\D/g,''))%900)}
-function showRsvp(r){sf.hidden=true;$('#rDone').hidden=false;$('#rDoneMsg').textContent=r.attend==='yes'?(r.name+' — ирнэ гэж бүртгэлээ. 12-р сарын 19, 19:00-д Central Park-д уулзъя!'):(r.name+' — харамсалтай нь ирэх боломжгүй гэж бүртгэлээ. Дараагийн удаа уулзъя!');unlock(r)}
-function unlock(r){if(r.attend==='yes'){$('#luckyNo').textContent=luckyNo(r);tk.classList.remove('locked');initScratch();$('#scrHint').hidden=false}else{tk.classList.add('locked')}}
-sf.addEventListener('submit',function(e){e.preventDefault();var n=sf.name.value.trim(),p=sf.phone.value.trim(),er=$('#rErr');if(n.length<2){er.textContent='Нэрээ бичнэ үү.';er.hidden=false;return}if(p.replace(/\D/g,'').length<8){er.textContent='Утасны дугаараа зөв оруулна уу.';er.hidden=false;return}er.hidden=true;var r={name:n,phone:p,attend:sf.attend.value,guests:sf.attend.value==='yes'?1:0};ls('da-rsvp',r);showRsvp(r);if(r.attend==='yes')salvo(3)});
-$('#rEdit').onclick=function(){var r=ls('da-rsvp')||{};sf.hidden=false;$('#rDone').hidden=true;sf.name.value=r.name||'';sf.phone.value=r.phone||''};
-var saved=ls('da-rsvp');if(saved&&saved.name)showRsvp(saved);
+/* RSVP + lucky — database-backed */
+var sf=$('#rsvpForm'),tk=$('#scratch'),rCurrent=null,rBusy=false,rButton=sf.querySelector('[type=submit]');
+function showRsvp(r){rCurrent=r;sf.hidden=true;$('#rDone').hidden=false;$('#rDoneMsg').textContent=r.attend==='yes'?(r.name+' — ирнэ гэж бүртгэлээ. 12-р сарын 19, 19:00-д Central Park-д уулзъя!'):(r.name+' — харамсалтай нь ирэх боломжгүй гэж бүртгэлээ. Дараагийн удаа уулзъя!');unlock(r)}
+function unlock(r){if(r.attend==='yes'&&r.lucky_no!=null){$('#luckyNo').textContent=String(r.lucky_no);tk.classList.remove('locked');$('#scrHint').hidden=false;requestAnimationFrame(initScratch)}else{tk.classList.add('locked');$('#luckyNo').textContent='—';$('#scrHint').hidden=true}}
+function prefill(r){$('#rName').value=r.name||'';$('#rPhone').value=r.phone||'';sf.querySelector('[name=attend][value='+ (r.attend==='no'?'no':'yes')+']').checked=true}
+sf.addEventListener('submit',async function(e){e.preventDefault();if(rBusy)return;var n=$('#rName').value.trim(),p=$('#rPhone').value.trim(),er=$('#rErr'),attend=sf.querySelector('[name=attend]:checked').value;
+if(n.length<2||n.length>60){setError(er,'Нэрээ зөв бичнэ үү.');return}var digits=p.replace(/\D/g,'');if(digits.length<8||digits.length>15){setError(er,'Утасны дугаараа зөв оруулна уу.');return}
+setError(er,'');rBusy=true;rButton.disabled=true;try{var r=await rpc('da_save_rsvp',{p_token:editToken(),p_name:n,p_phone:p,p_attend:attend==='yes'});if(!r||!r.name)throw new Error('DA_NETWORK');showRsvp(r);if(r.attend==='yes')salvo(3);try{localStorage.removeItem('da-rsvp')}catch(e){}}catch(e){setError(er,errMsg(e))}finally{rBusy=false;rButton.disabled=false}});
+$('#rEdit').onclick=function(){sf.hidden=false;$('#rDone').hidden=true;prefill(rCurrent||{});setError($('#rErr'),'')};
+async function restoreRsvp(){var old=ls('da-rsvp');if(old&&old.name)prefill(old);var t=ls('da-rsvp-token-v1');if(!t)return;rBusy=true;rButton.disabled=true;try{var r=await rpc('da_get_rsvp',{p_token:t});if(r&&r.name)showRsvp(r)}catch(e){setError($('#rErr'),errMsg(e))}finally{rBusy=false;rButton.disabled=false}}
 
 /* Scratch */
 var scInit=false,sCan=tk.querySelector('canvas');
@@ -632,19 +653,22 @@ o+='<rect x="236" y="480" width="44" height="28" rx="3" fill="#f3ecdb" stroke="#
 o+='<rect x="288" y="486" width="34" height="22" rx="3" fill="#8fa9e6" stroke="#fff3cf"/><rect x="301" y="486" width="8" height="22" fill="#fff3cf"/></g></svg>';
 var tr=document.getElementById('tree');tr.insertAdjacentHTML('afterbegin',o);
 for(var i=0;i<16;i++){var sp=document.createElement('span');sp.className='sp';sp.style.left=(6+R()*88)+'%';sp.style.top=(8+R()*84)+'%';sp.style.setProperty('--d',(R()*4)+'s');tr.appendChild(sp)}})();
-var CL=['p','g','b'],cur=0,wishes=ls('da-wishes2')||[],tree=$('#tree');
+var CL=['p','g','b'],cur=0,wishes=[],tree=$('#tree');
 function renderTree(){tree.querySelectorAll('.bb').forEach(function(n){n.remove()});var used={};wishes.forEach(function(w,i){if(i<ORDER.length)used[ORDER[i]]=i});SL.forEach(function(p,s){var wi=used[s],el=document.createElement(wi!==undefined?'button':'span');el.className='bb '+CL[s%3]+(wi===cur&&wi!==undefined?' on':'');el.style.left=(p[0]/400*100)+'%';el.style.top=(p[1]/510*100)+'%';el.style.setProperty('--d',(s%9)*.4+'s');if(wi!==undefined){el.type='button';el.setAttribute('aria-label',wishes[wi].name+' — сэтгэлийн үг унших');el.onclick=function(){cur=wi;renderCard();renderTree()}}tree.appendChild(el)})}
 function renderCard(){var b=$('#wBody');b.innerHTML='';if(!wishes.length){var p=document.createElement('p');p.textContent='Анхны сэтгэлийн үгээ үлдээгээрэй ✦';b.appendChild(p)}else{var w=wishes[cur];if(w.photo){var im=document.createElement('img');im.src=w.photo;im.alt='';b.appendChild(im)}var p2=document.createElement('p');p2.textContent='“'+w.text+'”';var n=document.createElement('p');n.className='nm';n.textContent=w.name;b.appendChild(p2);b.appendChild(n)}var d=$('#wDots');d.innerHTML='';wishes.forEach(function(_,i){var e=document.createElement('i');if(i===cur)e.className='on';d.appendChild(e)});$('#wPrev').hidden=$('#wNext').hidden=wishes.length<2}
-$('#wPrev').onclick=function(){cur=(cur-1+wishes.length)%wishes.length;renderCard();renderTree()};
-$('#wNext').onclick=function(){cur=(cur+1)%wishes.length;renderCard();renderTree()};
+$('#wPrev').onclick=function(){if(!wishes.length)return;cur=(cur-1+wishes.length)%wishes.length;renderCard();renderTree()};
+$('#wNext').onclick=function(){if(!wishes.length)return;cur=(cur+1)%wishes.length;renderCard();renderTree()};
 renderTree();renderCard();
 var wd=$('#wDlg');
 function openD(d){try{if(d.open)d.close();d.showModal()}catch(e){d.setAttribute('open','')}}
 function closeD(d){try{d.close()}catch(e){d.removeAttribute('open')}}
 $('#addBtn').addEventListener('click',function(){if(wishes.length>=ORDER.length){$('#rdText').textContent='Гацуур дүүрлээ ✦';openD($('#rDlg'));return}$('#wErr').hidden=true;openD(wd)});
 $('#wCancel').onclick=function(){closeD(wd)};
-function shrink(file,cb){var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,220/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.7))};im.onerror=function(){cb(null)};im.src=fr.result};fr.onerror=function(){cb(null)};fr.readAsDataURL(file)}
-$('#wForm').addEventListener('submit',function(e){e.preventDefault();var n=$('#wName').value.trim(),t=$('#wText').value.trim(),er=$('#wErr');if(!n||!t){er.textContent='Нэр болон үгээ бичнэ үү.';er.hidden=false;return}er.hidden=true;var f=$('#wPhoto').files[0];function add(ph){wishes.push({name:n,text:t,photo:ph});if(!ls('da-wishes2',wishes)){wishes[wishes.length-1].photo=null;ls('da-wishes2',wishes)}cur=wishes.length-1;renderCard();renderTree();$('#wForm').reset();closeD(wd);var b=tree.getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2)}if(f)shrink(f,add);else add(null)});
+function shrink(file){return new Promise(function(resolve,reject){if(file.size>15*1024*1024||!file.type.startsWith('image/')){reject(new Error('DA_PHOTO'));return}var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){try{var k=Math.min(1,220/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',.7))}catch(e){reject(e)}};im.onerror=function(){reject(new Error('DA_PHOTO'))};im.src=fr.result};fr.onerror=function(){reject(new Error('DA_PHOTO'))};fr.readAsDataURL(file)})}
+var wishBusy=false,wishLoading=false,pendingWish=null,wButton=$('#wForm').querySelector('[type=submit]');
+async function refreshWishes(selectId){if(wishLoading)return false;wishLoading=true;try{var list=await rpc('da_list_wishes');if(!Array.isArray(list))throw new Error('DA_NETWORK');var selected=selectId||(wishes[cur]&&wishes[cur].id);wishes=list;cur=Math.max(0,wishes.findIndex(function(w){return w.id===selected}));renderCard();renderTree();$('#wStatus').textContent='';return true}catch(e){$('#wStatus').textContent=errMsg(e);return false}finally{wishLoading=false}}
+$('#wForm').addEventListener('submit',async function(e){e.preventDefault();if(wishBusy)return;var n=$('#wName').value.trim(),t=$('#wText').value.trim(),er=$('#wErr'),f=$('#wPhoto').files[0];if(!n||n.length>60||!t||t.length>400){setError(er,'Нэр болон үгээ зөв бичнэ үү.');return}setError(er,'');wishBusy=true;wButton.disabled=true;try{var ph=f?await shrink(f):null;var signature=JSON.stringify([n,t,ph]);if(!pendingWish||pendingWish.signature!==signature)pendingWish={id:newId(),signature:signature};var id=await rpc('da_add_wish',{p_id:pendingWish.id,p_name:n,p_text:t,p_photo:ph});pendingWish=null;$('#wForm').reset();closeD(wd);while(wishLoading)await new Promise(function(r){setTimeout(r,100)});await refreshWishes(id);var b=tree.getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2)}catch(e){setError(er,e.message==='DA_PHOTO'?'Зураг унших боломжгүй эсвэл 15 MB-аас их байна.':errMsg(e))}finally{wishBusy=false;wButton.disabled=false}});
+restoreRsvp();refreshWishes();setInterval(function(){if(!document.hidden&&!wishBusy)refreshWishes()},30000);document.addEventListener('visibilitychange',function(){if(!document.hidden&&!wishBusy)refreshWishes()});
 
 /* Share */
 })();

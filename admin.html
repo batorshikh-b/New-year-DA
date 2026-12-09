@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b1430">
+<title>Digital Apex | Attendance Admin</title>
+<style>
+:root{color-scheme:dark;--bg:#080f22;--panel:#111d37;--line:#2b3953;--gold:#e3c27a;--muted:#a9b9d4;--green:#6ee7b7;--red:#fca5a5}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0,#1b2947,transparent 55%),var(--bg);color:#f4f7ff;font:15px/1.5 system-ui,sans-serif;min-height:100vh}button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:wait}[hidden]{display:none!important}a{color:var(--gold)}main{max-width:1000px;margin:auto;padding:28px 20px 48px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:22px}.brand{display:flex;gap:15px;align-items:center}.brand img{width:126px;max-width:33vw;height:auto}.brand small{display:block;color:var(--muted)}.eyebrow{font-size:11px;font-weight:700;letter-spacing:.15em;color:var(--gold);text-transform:uppercase}h1{font-size:clamp(27px,5vw,40px);line-height:1.15;margin:9px 0 8px;letter-spacing:-.035em}h2{font-size:19px;margin:0 0 14px}p{margin:0}.muted{color:var(--muted);font-size:13px}.panel,.metric{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}.login{max-width:440px;margin:48px auto}.login label{display:block;margin:16px 0 6px;font-weight:600}.login input{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;background:#0a1327;color:#fff}.btn{border:1px solid var(--line);border-radius:9px;background:#1c2a44;color:#fff;padding:10px 15px;font-weight:650}.primary{background:var(--gold);color:#211a0b;border-color:var(--gold)}.login .primary{width:100%;margin-top:20px}.actions{display:flex;gap:8px;flex-wrap:wrap}.heading{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin:28px 0 20px}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.metric small{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:clamp(29px,5vw,46px);line-height:1.2;font-variant-numeric:tabular-nums;margin:12px 0 5px;letter-spacing:-.045em}.metric .yes{color:var(--green)}.metric .no{color:var(--red)}.distribution{margin-top:16px}.track{height:19px;background:#26344d;display:flex;overflow:hidden;border-radius:5px;margin:18px 0}.track span{height:100%;transition:width .3s}.track .yes{background:#34d399}.track .no{background:#f87171}.legend,.details{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.legend span{display:flex;gap:8px;align-items:center}.dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--muted)}.dot.yes{background:#34d399}.dot.no{background:#f87171}.status{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px}.status[data-state=live] .dot{background:#34d399}.status[data-state=error] .dot{background:#f87171}.details{border-top:1px solid var(--line);padding-top:16px;margin-top:20px}.details strong{display:block;font-size:14px;margin-top:3px}.error{color:var(--red);margin-top:12px;font-size:14px;overflow-wrap:anywhere}.note{margin:20px 0;color:var(--muted);font-size:13px}.notice{margin:24px 0;padding:16px;border:1px solid #a75c5c;border-radius:12px;color:var(--red)}:focus-visible{outline:2px solid var(--gold);outline-offset:3px}@media(max-width:700px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metric,.panel{padding:16px}}@media(max-width:360px){main{padding:18px 12px}.metrics{gap:8px}.metric{padding:12px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script src="./supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<main>
+<header><div class="brand"><img src="./logo-light.png" alt="Digital Apex"><div><span class="eyebrow">Organizer access</span><small>New Year Party 2027</small></div></div><a href="./index.html">Урилга үзэх ↗</a></header>
+<noscript><p class="notice">JavaScript идэвхжүүлнэ үү.</p></noscript>
+<div id="configError" class="notice" role="alert" hidden></div>
+<section id="login" class="panel login" hidden>
+<span class="eyebrow">Private dashboard</span><h1>Нэвтрэх</h1><p class="muted">Зөвхөн эрх бүхий зохион байгуулагчид.</p>
+<form id="loginForm"><label for="email">И-мэйл</label><input id="email" type="email" autocomplete="username" required><label for="password">Нууц үг</label><input id="password" type="password" autocomplete="current-password" required><p id="loginError" class="error" role="alert" hidden></p><button id="loginBtn" class="btn primary" type="submit">Нэвтрэх</button></form>
+</section>
+<section id="dashboard" hidden>
+<div class="heading"><div><span class="eyebrow">December 19 · 2026</span><h1>Ирцийн мэдээлэл</h1><p class="muted">Шинэ жилийн баяр · Шууд шинэчлэгдэх бүртгэлийн статистик</p></div><div class="actions"><button id="refresh" class="btn">↻ Шинэчлэх</button><button id="logout" class="btn">Гарах</button></div></div>
+<p class="status" id="status" role="status" data-state="loading"><i class="dot"></i><span id="statusText">Уншиж байна…</span></p>
+<p id="dataError" class="error" role="alert" hidden></p>
+<div id="data" hidden>
+<div class="metrics" style="margin-top:16px">
+<div class="metric"><small>Нийт бүртгэл</small><strong id="total">—</strong><small>Total responses</small></div>
+<div class="metric"><small>Ирнэ</small><strong id="attending" class="yes">—</strong><small>Attending</small></div>
+<div class="metric"><small>Ирэхгүй</small><strong id="declined" class="no">—</strong><small>Not attending</small></div>
+<div class="metric"><small>Ирэх хувь</small><strong id="rate">—</strong><small>Among respondents</small></div>
+</div>
+<section class="panel distribution"><h2>Хариултын харьцаа</h2><div id="track" class="track" role="img" aria-label="Мэдээлэл алга"><span class="yes" id="barYes" style="width:0"></span><span class="no" id="barNo" style="width:0"></span></div><div class="legend"><span><i class="dot yes"></i> Ирнэ <b id="legendYes">—</b></span><span><i class="dot no"></i> Ирэхгүй <b id="legendNo">—</b></span></div><div class="details"><div><span class="muted">Сүүлд өөрчлөгдсөн бүртгэл</span><strong id="activity">—</strong></div><div><span class="muted">Сүүлд шинэчилсэн</span><strong id="asof">—</strong></div></div></section>
+</div>
+<p class="note">10 секунд тутам автоматаар шинэчлэгдэнэ. Цагийн бүс: Asia/Ulaanbaatar (UTC+8). Ирэх хувь нь зөвхөн хариу өгсөн зочдын дунд тооцогдоно. Энэ нь арга хэмжээнд биечлэн ирсэн хүний тоо биш.</p>
+</section>
+</main>
+<script>
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+const config=window.DA_SUPABASE;
+const fmt=new Intl.NumberFormat('mn-MN');
+const dateFmt=new Intl.DateTimeFormat('mn-MN',{timeZone:'Asia/Ulaanbaatar',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+const formatDate=v=>v?dateFmt.format(new Date(v)):'—';
+const showError=(id,msg)=>{const el=$(id);el.textContent=msg;el.hidden=!msg;};
+const status=(state,msg)=>{$('status').dataset.state=state;$('statusText').textContent=msg;};
+if(!config||!config.url||!config.publishableKey||/YOUR_PROJECT|REPLACE_ME/.test(config.url+' '+config.publishableKey)||!window.supabase){showError('configError','Supabase тохиргоо эсвэл JavaScript сан ачаалагдсангүй. supabase-config.js файлыг шалгана уу.');return;}
+if(!(config.publishableKey.startsWith('sb_publishable_')||config.publishableKey.startsWith('eyJ'))){showError('configError','Зөвхөн Supabase publishable/anon key ашиглана уу.');return;}
+let client;
+try{client=window.supabase.createClient(config.url,config.publishableKey,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}});}catch(e){showError('configError','Supabase тохиргоо буруу байна.');return;}
+let active=false, busy=false, generation=0, timer=null;
+function stop(){active=false;generation++;busy=false;clearInterval(timer);timer=null;$('data').hidden=true;$('refresh').disabled=false;}
+function loginView(message=''){stop();$('dashboard').hidden=true;$('login').hidden=false;showError('loginError',message);}
+function begin(){stop();active=true;$('login').hidden=true;$('dashboard').hidden=false;showError('dataError','');status('loading','Уншиж байна…');refresh();timer=setInterval(()=>{if(!document.hidden)refresh();},10000);}
+function render(v){const total=Number(v.total),yes=Number(v.attending),no=Number(v.declined);if(![total,yes,no].every(x=>Number.isSafeInteger(x)&&x>=0)||yes+no!==total)throw Error('Invalid statistics');const pct=total?yes/total*100:0;$('total').textContent=fmt.format(total);$('attending').textContent=fmt.format(yes);$('declined').textContent=fmt.format(no);$('rate').textContent=total?`${pct.toFixed(1).replace(/\.0$/,'')}%`:'—';$('legendYes').textContent=fmt.format(yes);$('legendNo').textContent=fmt.format(no);$('barYes').style.width=pct+'%';$('barNo').style.width=(total?100-pct:0)+'%';$('track').setAttribute('aria-label',`Ирнэ ${yes}, ирэхгүй ${no}`);$('activity').textContent=formatDate(v.latest_activity);$('asof').textContent=formatDate(v.as_of);$('data').hidden=false;}
+async function refresh(){if(!active||busy)return;busy=true;const g=generation;$('refresh').disabled=true;try{const {data,error,status:http}=await client.rpc('da_admin_stats').abortSignal(AbortSignal.timeout(8000));if(!active||g!==generation)return;if(error){if(error.code==='42501'||http===401||http===403){loginView('Энэ хэрэглэгчид зохион байгуулагчийн эрх байхгүй эсвэл нэвтрэх хугацаа дууссан байна.');await client.auth.signOut({scope:'local'});return;}throw error;}render(data);showError('dataError','');status('live','Холбогдсон · 10 секунд тутам шинэчилнэ');}catch(e){if(active&&g===generation){status('error','Холболтын алдаа');showError('dataError',($('data').hidden?'Статистик ачаалагдсангүй. ':'Хуучин мэдээлэл харагдаж байна. ')+(e.code==='PGRST202'?'admin-setup.sql файлыг зөв төсөлд ажиллуулна уу.':'Дахин шинэчилнэ үү.'));}}finally{if(g===generation){busy=false;$('refresh').disabled=false;}}}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();showError('loginError','');$('loginBtn').disabled=true;try{const {data,error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('password').value='';if(error||!data.session){showError('loginError','Нэвтрэх боломжгүй. И-мэйл, нууц үг болон баталгаажуулалтаа шалгана уу.');return;}begin();}catch(e){$('password').value='';showError('loginError','Холболтын алдаа. Дахин оролдоно уу.');}finally{$('loginBtn').disabled=false;}});
+$('refresh').addEventListener('click',refresh);
+$('logout').addEventListener('click',async()=>{loginView();$('loginBtn').disabled=true;try{await client.auth.signOut({scope:'local'});}catch(e){}finally{$('loginBtn').disabled=false;}});
+client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'&&active)loginView('Дахин нэвтэрнэ үү.');});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&active)refresh();});
+loginView();
+})();
+</script>
+</body>
+</html>
